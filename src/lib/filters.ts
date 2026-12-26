@@ -50,11 +50,12 @@ export const activeFilterCount = (f: Filters) =>
   [f.city, f.q.trim(), f.min != null || f.max != null, f.readyNow].filter(Boolean).length + f.types.length + f.furnishing.length + f.amenities.length;
 
 export function applyFilters(all: Property[], f: Filters): Property[] {
+  const city = f.city.trim().toLowerCase();
   const q = f.q.trim().toLowerCase();
   const today = todayISO();
   const out = all.filter((p) => {
     if (p.status === 'hidden') return false;
-    if (f.city && p.city !== f.city) return false;
+    if (city && p.city.trim().toLowerCase() !== city) return false;
     if (q && !`${p.locality} ${p.title} ${p.address} ${p.city}`.toLowerCase().includes(q)) return false;
     if (f.types.length && !f.types.includes(p.type)) return false;
     if (f.furnishing.length && !f.furnishing.includes(p.furnishing)) return false;

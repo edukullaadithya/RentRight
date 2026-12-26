@@ -4,6 +4,7 @@ import { Sparkles } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { aiSearch, useAiEnabled } from '../lib/ai';
 import { toParams, type SortKey } from '../lib/filters';
+import { DEFAULT_CITIES } from '../types';
 import { Button } from './ui/Button';
 import { Input } from './ui/Field';
 import { cn } from '../lib/format';
@@ -24,7 +25,7 @@ export function AiSearch({ sort = 'recommended', className }: { sort?: SortKey; 
     if (!query.trim() || busy) return;
     setBusy(true); setError('');
     try {
-      const cities = [...new Set(properties.map((p) => p.city))].sort();
+      const cities = [...new Set([...DEFAULT_CITIES, ...properties.map((p) => p.city)])].sort();
       const filters = await aiSearch(query, cities);
       navigate(`/search?${toParams({ ...filters, sort })}`);
     } catch (err) {

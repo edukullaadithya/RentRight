@@ -36,10 +36,11 @@ const amount = (v: unknown) => (typeof v === 'number' && v > 0 ? Math.round(v) :
 /** Turn a plain-language request ("furnished 2BHK in Indiranagar under 40k") into search filters. */
 export async function aiSearch(query: string, cities: string[]): Promise<Filters> {
   const { filters: f } = await post<{ filters: Record<string, unknown> }>('/api/ai/search', { query, cities });
-  const city = typeof f.city === 'string' && cities.includes(f.city) ? f.city : '';
+  const rawCity = typeof f.city === 'string' ? f.city.trim() : '';
+  const matchedCity = rawCity ? (cities.find((c) => c.toLowerCase() === rawCity.toLowerCase()) ?? '') : '';
   return {
     ...EMPTY_FILTERS,
-    city,
+    city: matchedCity,
     q: typeof f.q === 'string' ? f.q.trim() : '',
     types: only(PROPERTY_TYPES, f.types),
     furnishing: only(FURNISHINGS, f.furnishing),

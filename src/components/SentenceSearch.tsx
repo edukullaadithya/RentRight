@@ -38,10 +38,11 @@ export function SentenceSearch() {
 
   const filters = { ...EMPTY_FILTERS, city, types: type ? [type as PropertyType] : [], max };
   const matches = applyFilters(properties, filters).length;
+  const fallbackTarget = city ? `/search?${toParams({ ...EMPTY_FILTERS, city })}` : '/search';
 
   return (
     <form
-      onSubmit={(e) => { e.preventDefault(); navigate(matches ? `/search?${toParams(filters)}` : '/search'); }}
+      onSubmit={(e) => { e.preventDefault(); navigate(matches ? `/search?${toParams(filters)}` : fallbackTarget); }}
       className="w-full"
     >
       <h1 className="font-display max-w-[11.5em] text-[clamp(2.5rem,6.6vw,5.6rem)] leading-[1.14] tracking-[-0.02em] text-ink">
@@ -67,9 +68,13 @@ export function SentenceSearch() {
         <span className="phrase" style={{ animationDelay: '700ms' }}> a month.</span>
       </h1>
       <div className="phrase mt-10 flex flex-wrap items-center gap-x-6 gap-y-3" style={{ animationDelay: '900ms', display: 'flex' }}>
-        <Button type="submit" size="lg">{matches === 0 ? 'Browse all homes' : `Show ${matches} ${matches === 1 ? 'home' : 'homes'}`}</Button>
+        <Button type="submit" size="lg">
+          {matches === 0 ? (city ? `Browse ${city}` : 'Browse all homes') : `Show ${matches} ${matches === 1 ? 'home' : 'homes'}`}
+        </Button>
         <p className="text-[15px] text-stone" aria-live="polite">
-          {matches === 0 ? 'Nothing matches yet. Try a higher budget or another city.' : 'Every listing is verified in person by our team.'}
+          {matches === 0
+            ? (city ? `No exact match in ${city} yet. Try a higher budget or view all ${city} listings.` : 'Nothing matches yet. Try a higher budget or another city.')
+            : 'Every listing is verified in person by our team.'}
         </p>
       </div>
     </form>
