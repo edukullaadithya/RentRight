@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import { applyFilters, EMPTY_FILTERS, toParams } from '../lib/filters';
 import { Button } from './ui/Button';
-import type { PropertyType } from '../types';
+import { DEFAULT_CITIES, type PropertyType } from '../types';
 
 const TYPES: [string, string][] = [
   ['', 'home'],
@@ -31,7 +31,7 @@ function Slot({ label, display, children, ...rest }: SelectHTMLAttributes<HTMLSe
 export function SentenceSearch() {
   const { properties } = useStore();
   const navigate = useNavigate();
-  const cities = useMemo(() => [...new Set(properties.map((p) => p.city))].sort(), [properties]);
+  const cities = useMemo(() => [...new Set([...DEFAULT_CITIES, ...properties.map((p) => p.city)])].sort(), [properties]);
   const [type, setType] = useState('2BHK');
   const [city, setCity] = useState('Bengaluru');
   const [max, setMax] = useState(45000);

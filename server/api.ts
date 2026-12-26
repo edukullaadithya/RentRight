@@ -5,6 +5,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Connect, Plugin } from 'vite';
 import {
   AMENITIES,
+  DEFAULT_CITIES,
   FURNISHINGS,
   PROPERTY_TYPES,
   TENANT_PREFERENCES,
@@ -307,7 +308,7 @@ export function apiPlugin(): Plugin {
 
       // --- META ---
       if (pathname === '/api/meta' && method === 'GET') {
-        const cities = [...new Set(db.properties.map((p) => p.city))].sort();
+        const cities = [...new Set([...DEFAULT_CITIES, ...db.properties.map((p) => p.city)])].sort();
         return send(res, 200, {
           propertyTypes: [...PROPERTY_TYPES],
           furnishings: [...FURNISHINGS],

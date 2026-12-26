@@ -1,3 +1,5 @@
+export const DEFAULT_CITIES = ['Bengaluru', 'Mumbai', 'Pune', 'Hyderabad', 'Chennai', 'Gurugram'] as const;
+
 export const PROPERTY_TYPES = ['1BHK', '2BHK', '3BHK', 'Room', 'Hostel'] as const;
 export type PropertyType = (typeof PROPERTY_TYPES)[number];
 

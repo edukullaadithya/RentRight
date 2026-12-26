@@ -6,6 +6,7 @@ import { AiSearch } from '../components/AiSearch';
 import { PropertyCard } from '../components/PropertyCard';
 import { Photo } from '../components/ui/Misc';
 import { compactRupees } from '../lib/format';
+import { DEFAULT_CITIES } from '../types';
 
 const CITY_PHOTOS: Record<string, string> = {
   Bengaluru: '1596176530529-78163a4f7af2',
@@ -29,10 +30,11 @@ export default function Home() {
 
   const cities = useMemo(() => {
     const map = new Map<string, number[]>();
+    DEFAULT_CITIES.forEach((city) => map.set(city, []));
     visible.forEach((p) => map.set(p.city, [...(map.get(p.city) ?? []), p.rent]));
     return [...map.entries()].map(([city, rents]) => {
       const sorted = [...rents].sort((a, b) => a - b);
-      return { city, count: rents.length, from: sorted[0] };
+      return { city, count: rents.length, from: sorted[0] ?? null };
     }).sort((a, b) => b.count - a.count);
   }, [visible]);
 
@@ -68,26 +70,26 @@ export default function Home() {
         </div>
       </section>
 
-      {cities.length > 0 && (
-        <section className="mx-auto max-w-7xl px-5 pt-20 sm:px-8">
-          <h2 className="font-display text-3xl sm:text-4xl">Rent by city</h2>
-          <p className="mt-2 max-w-lg text-[15px] text-stone">Starting rents across every home type we list, updated as owners change their prices.</p>
-          <ul className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3">
-            {cities.map((c) => (
-              <li key={c.city}>
-                <Link to={`/search?city=${c.city}`} className="group relative block aspect-[4/3] overflow-hidden rounded-[14px] sm:aspect-[16/10]">
-                  <Photo src={CITY_PHOTOS[c.city] ? `https://images.unsplash.com/photo-${CITY_PHOTOS[c.city]}?auto=format&fit=crop&w=900&q=60` : undefined} alt="" className="absolute inset-0 size-full transition-transform duration-700 group-hover:scale-[1.04]" />
-                  <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/85 via-forest-deep/20 to-transparent" />
-                  <div className="absolute inset-x-4 bottom-4 text-paper">
-                    <p className="font-display text-2xl leading-none sm:text-3xl">{c.city}</p>
-                    <p className="mt-1.5 text-[13px] text-paper/80">{c.count} homes, from {compactRupees(c.from)}</p>
-                  </div>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <section className="mx-auto max-w-7xl px-5 pt-20 sm:px-8">
+        <h2 className="font-display text-3xl sm:text-4xl">Rent by city</h2>
+        <p className="mt-2 max-w-lg text-[15px] text-stone">Starting rents across every home type we list, updated as owners change their prices.</p>
+        <ul className="mt-8 grid grid-cols-2 gap-4 md:grid-cols-3">
+          {cities.map((c) => (
+            <li key={c.city}>
+              <Link to={`/search?city=${c.city}`} className="group relative block aspect-[4/3] overflow-hidden rounded-[14px] sm:aspect-[16/10]">
+                <Photo src={CITY_PHOTOS[c.city] ? `https://images.unsplash.com/photo-${CITY_PHOTOS[c.city]}?auto=format&fit=crop&w=900&q=60` : undefined} alt="" className="absolute inset-0 size-full transition-transform duration-700 group-hover:scale-[1.04]" />
+                <div className="absolute inset-0 bg-gradient-to-t from-forest-deep/85 via-forest-deep/20 to-transparent" />
+                <div className="absolute inset-x-4 bottom-4 text-paper">
+                  <p className="font-display text-2xl leading-none sm:text-3xl">{c.city}</p>
+                  <p className="mt-1.5 text-[13px] text-paper/80">
+                    {c.count > 0 && c.from !== null ? `${c.count} ${c.count === 1 ? 'home' : 'homes'}, from ${compactRupees(c.from)}` : 'No homes listed yet'}
+                  </p>
+                </div>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <section className="mx-auto max-w-7xl px-5 pt-24 sm:px-8">
         <div className="grid gap-10 rounded-3xl bg-forest-deep px-7 py-12 text-paper sm:px-12 md:grid-cols-[1fr_2fr]">

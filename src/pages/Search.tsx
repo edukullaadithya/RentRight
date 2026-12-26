@@ -11,6 +11,7 @@ import { Select } from '../components/ui/Field';
 import { EmptyState } from '../components/ui/Misc';
 import { Modal } from '../components/ui/Modal';
 import { typeLabel } from '../lib/format';
+import { DEFAULT_CITIES } from '../types';
 
 const PAGE = 12;
 
@@ -20,7 +21,7 @@ export default function Search() {
   const filters = parseFilters(sp);
   const [drawer, setDrawer] = useState(false);
   const [shown, setShown] = useState(PAGE);
-  const cities = useMemo(() => [...new Set(properties.map((p) => p.city))].sort(), [properties]);
+  const cities = useMemo(() => [...new Set([...DEFAULT_CITIES, ...properties.map((p) => p.city)])].sort(), [properties]);
   const results = useMemo(() => applyFilters(properties, filters), [properties, sp]); // eslint-disable-line react-hooks/exhaustive-deps
   const count = activeFilterCount(filters);
 
