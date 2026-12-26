@@ -22,7 +22,7 @@ import { cn } from '../lib/format';
 export function AdminLayout() {
   const { user, logout } = useAuth();
   const { notify } = useToast();
-  const { visits, inquiries, apiConnected } = useStore();
+  const { visits, inquiries, dbBackend } = useStore();
   const navigate = useNavigate();
   const location = useLocation();
   const [open, setOpen] = useState(false);
@@ -44,8 +44,8 @@ export function AdminLayout() {
       <Link to="/admin" className="px-2"><Logo light /></Link>
       <div className="mt-2 flex items-center gap-2 px-2">
         <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-paper/85">
-          <span className={cn('size-1.5 rounded-full', apiConnected ? 'bg-emerald-400' : 'bg-amber-300')} />
-          {apiConnected ? 'API connected' : 'Local fallback'}
+          <span className={cn('size-1.5 rounded-full', dbBackend !== 'local' ? 'bg-emerald-400' : 'bg-amber-300')} />
+          {dbBackend === 'supabase' ? 'Supabase DB' : dbBackend === 'api' ? 'Local API' : 'Browser local'}
         </span>
       </div>
 
