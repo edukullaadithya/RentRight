@@ -1,0 +1,64 @@
+@import 'tailwindcss';
+
+@theme {
+  --color-paper: #f4f6f1;
+  --color-paper-2: #ebefe8;
+  --color-ink: #17201c;
+  --color-stone: #5f6b64;
+  --color-mist: #dce2d9;
+  --color-forest: #2b4a3c;
+  --color-forest-deep: #1d3229;
+  --color-forest-soft: #e3ebe4;
+  --color-brass: #a5804a;
+  --color-brass-soft: #f1e9dc;
+  --color-rust: #a3402f;
+  --color-rust-soft: #f6e4e0;
+  --color-leaf: #2f6e48;
+  --color-amber: #8a6114;
+  --color-amber-soft: #f5ecd6;
+
+  --font-display: 'Bodoni Moda', 'Didot', Georgia, serif;
+  --font-sans: 'Onest', ui-sans-serif, system-ui, sans-serif;
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    @apply bg-paper text-ink font-sans antialiased;
+    font-feature-settings: 'ss01', 'cv11';
+  }
+  .font-display { font-optical-sizing: auto; letter-spacing: -0.01em; }
+  :focus-visible { outline: 2px solid var(--color-brass); outline-offset: 2px; border-radius: 4px; }
+  ::selection { background: var(--color-brass-soft); }
+  input[type='number']::-webkit-inner-spin-button { opacity: 0.4; }
+}
+
+@utility tabular { font-variant-numeric: tabular-nums lining-nums; }
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* The one orchestrated moment: the hero sentence assembling itself. */
+@keyframes phrase-in {
+  from { opacity: 0; transform: translateY(0.35em); filter: blur(4px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+.phrase { display: inline; animation: phrase-in 0.9s var(--ease-out-soft) both; }
+
+@keyframes sheet-in { from { opacity: 0; transform: translateY(12px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes drawer-in { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes heart-pop { 0% { transform: scale(1); } 40% { transform: scale(1.25); } 100% { transform: scale(1); } }
+.anim-sheet { animation: sheet-in 0.28s var(--ease-out-soft) both; }
+.anim-drawer { animation: drawer-in 0.32s var(--ease-out-soft) both; }
+.anim-fade { animation: fade-in 0.2s ease-out both; }
+.anim-toast { animation: toast-in 0.25s var(--ease-out-soft) both; }
+.anim-heart { animation: heart-pop 0.35s var(--ease-out-soft); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition-duration: 0.01ms !important; }
+}
