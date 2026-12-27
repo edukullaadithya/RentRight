@@ -153,3 +153,12 @@ create policy "Admins can delete inquiries"
   on public.inquiries for delete
   to authenticated
   using (public.is_admin());
+
+-- Table permissions for the website's public key (row-level security policies still apply on top)
+grant usage on schema public to anon, authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+grant select on public.properties to anon, authenticated;
+grant insert, update, delete on public.properties to authenticated;
+grant select, insert, update, delete on public.visits to authenticated;
+grant insert on public.inquiries to anon;
+grant select, insert, update, delete on public.inquiries to authenticated;

@@ -225,7 +225,8 @@ export const supabaseDb = {
   },
 
   async createInquiry(q: Inquiry) {
-    const { data, error } = await supabase
+    // Only admins may read inquiries back, so insert without returning the row.
+    const { error } = await supabase
       .from('inquiries')
       .insert({
         id: q.id,
@@ -238,11 +239,9 @@ export const supabaseDb = {
         status: q.status,
         created_at: q.createdAt,
         updated_at: q.updatedAt,
-      })
-      .select('*')
-      .single();
+      });
     if (error) throw new Error(error.message);
-    return toInquiry(data as InquiryRow);
+    return q;
   },
 
   async updateInquiryStatus(id: string, status: InquiryStatus, adminNote?: string) {
