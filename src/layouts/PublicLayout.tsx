@@ -92,17 +92,17 @@ export function PublicLayout() {
     <div className="flex min-h-dvh flex-col">
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-white focus:px-3 focus:py-2">Skip to content</a>
       <header className="sticky top-0 z-30 border-b border-mist/80 bg-paper/85 backdrop-blur-md">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-8">
+        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-8">
           <Link to="/" aria-label="RentRight home"><Logo /></Link>
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main">{links}</nav>
           <div className="flex items-center gap-2">
             {user ? <AccountMenu /> : (
               <>
                 <span className="hidden sm:block"><ButtonLink to="/login" variant="ghost" size="sm">Log in</ButtonLink></span>
-                <ButtonLink to="/signup" size="sm">Create account</ButtonLink>
+                <ButtonLink to="/signup" size="sm"><span className="min-[380px]:hidden">Sign up</span><span className="hidden min-[380px]:inline">Create account</span></ButtonLink>
               </>
             )}
-            <button className="rounded-full p-2 md:hidden" onClick={() => setMobileOpen((o) => !o)} aria-label="Menu" aria-expanded={mobileOpen}>
+            <button className="-mr-1 shrink-0 rounded-full p-2 md:hidden" onClick={() => setMobileOpen((o) => !o)} aria-label="Menu" aria-expanded={mobileOpen}>
               {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
           </div>
