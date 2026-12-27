@@ -31,6 +31,10 @@ interface StoreApi {
   setInquiryStatus: (id: string, status: InquiryStatus, adminNote?: string) => void;
   deleteInquiry: (id: string) => void;
   refreshFromApi: () => Promise<void>;
+  /** Listings saved only in this browser (before the database was connected). */
+  unsyncedProperties: Property[];
+  uploadUnsynced: () => Promise<{ uploaded: number; failed: number; error?: string }>;
+  discardUnsynced: () => void;
   resetDemo: () => void;
 }
 
@@ -54,14 +58,35 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [users, setUsers] = usePersisted<User[]>('users', SEED_USERS);
   const [visits, setVisits] = usePersisted<VisitRequest[]>('visits', SEED_VISITS);
   const [inquiries, setInquiries] = usePersisted<Inquiry[]>('inquiries', SEED_INQUIRIES);
+  const [unsyncedProperties, setUnsyncedProperties] = usePersisted<Property[]>('unsynced-properties', []);
+  const [lastBackend, setLastBackend] = usePersisted<DbBackend>('last-backend', 'local');
   const [dbBackend, setDbBackend] = useState<DbBackend>('local');
   const { notify } = useToast();
+  // Latest values for the async loader, which must not re-run on every change.
+  const propertiesRef = useRef(properties);
+  propertiesRef.current = properties;
+  const lastBackendRef = useRef(lastBackend);
+  lastBackendRef.current = lastBackend;
 
   const refreshFromApi = useMemo(() => async () => {
     // 1. Prefer Supabase Postgres when schema tables exist
     try {
       const remote = await supabaseDb.loadAll();
       if (remote) {
+        // Listings created while the database was unreachable live only in this browser.
+        // Keep them aside for upload instead of overwriting them with the database copy.
+        if (lastBackendRef.current !== 'supabase') {
+          const remoteIds = new Set(remote.properties.map((p) => p.id));
+          const localOnly = propertiesRef.current.filter((p) => !remoteIds.has(p.id));
+          if (localOnly.length) {
+            setUnsyncedProperties((cur) => {
+              const byId = new Map(cur.map((p) => [p.id, p]));
+              localOnly.forEach((p) => byId.set(p.id, p));
+              return [...byId.values()].filter((p) => !remoteIds.has(p.id));
+            });
+          }
+        }
+        setLastBackend('supabase');
         setProperties(remote.properties);
         setVisits(remote.visits);
         setInquiries(remote.inquiries);
@@ -86,7 +111,28 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     } catch {
       setDbBackend('local');
     }
-  }, [setProperties, setUsers, setVisits, setInquiries]);
+  }, [setProperties, setUsers, setVisits, setInquiries, setUnsyncedProperties, setLastBackend]);
+
+  const uploadUnsynced = useMemo(() => async () => {
+    let uploaded = 0;
+    let failed = 0;
+    let error: string | undefined;
+    const remaining: Property[] = [];
+    for (const p of unsyncedProperties) {
+      try {
+        const saved = await supabaseDb.createProperty(p);
+        uploaded += 1;
+        setProperties((list) => [saved, ...list.filter((item) => item.id !== saved.id)]);
+      } catch (err) {
+        failed += 1;
+        error = (err as Error).message;
+        remaining.push(p);
+      }
+    }
+    setUnsyncedProperties(remaining);
+    return { uploaded, failed, error };
+  }, [unsyncedProperties, setProperties, setUnsyncedProperties]);
+
 
   useEffect(() => {
     void refreshFromApi();
@@ -271,6 +317,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       },
 
       refreshFromApi,
+      unsyncedProperties,
+      uploadUnsynced,
+      discardUnsynced: () => setUnsyncedProperties([]),
 
       resetDemo: () => {
         clearAll();
@@ -289,7 +338,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           .catch(() => { /* local reset already applied */ });
       },
     };
-  }, [properties, users, visits, inquiries, dbBackend, setProperties, setUsers, setVisits, setInquiries, refreshFromApi, notify]);
+  }, [properties, users, visits, inquiries, dbBackend, setProperties, setUsers, setVisits, setInquiries, refreshFromApi, notify, unsyncedProperties, uploadUnsynced, setUnsyncedProperties]);
 
   return <StoreCtx.Provider value={apiMethods}>{children}</StoreCtx.Provider>;
 }
