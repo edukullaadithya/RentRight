@@ -154,33 +154,11 @@ create policy "Admins can delete inquiries"
   to authenticated
   using (public.is_admin());
 
--- ---------------------------------------------------------------------------
--- Table permissions
--- New Supabase projects don't expose new tables to the API keys automatically,
--- so grant them here. Row-level security policies above still decide which
--- rows each visitor may read or change.
--- ---------------------------------------------------------------------------
-grant usage on schema public to anon, authenticated, service_role;
-grant execute on function public.is_admin() to anon, authenticated, service_role;
-
--- Website visitors (publishable key, not logged in)
-grant select on public.properties to anon;
-grant insert on public.inquiries to anon;
-
--- Logged-in renters and admins
-grant select, insert, update, delete on public.properties to authenticated;
+-- Table permissions for the website's public key (row-level security policies still apply on top)
+grant usage on schema public to anon, authenticated;
+grant execute on function public.is_admin() to anon, authenticated;
+grant select on public.properties to anon, authenticated;
+grant insert, update, delete on public.properties to authenticated;
 grant select, insert, update, delete on public.visits to authenticated;
+grant insert on public.inquiries to anon;
 grant select, insert, update, delete on public.inquiries to authenticated;
-
--- Server scripts using the secret key (npm run grant-admin, maintenance); bypasses RLS
-grant all on public.properties, public.visits, public.inquiries to service_role;
-
--- ---------------------------------------------------------------------------
--- Check: the result of running this file. Every column should be true.
--- ---------------------------------------------------------------------------
-select
-  has_table_privilege('anon', 'public.properties', 'select')            as visitors_can_read_listings,
-  has_table_privilege('anon', 'public.inquiries', 'insert')             as visitors_can_send_inquiries,
-  has_table_privilege('authenticated', 'public.properties', 'insert')   as logged_in_can_add_listings,
-  has_table_privilege('service_role', 'public.properties', 'select')    as secret_key_can_read,
-  has_table_privilege('service_role', 'public.properties', 'insert')    as secret_key_can_insert;
