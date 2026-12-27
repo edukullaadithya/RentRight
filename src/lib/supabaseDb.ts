@@ -8,6 +8,8 @@ interface PropertyRow {
   city: string;
   locality: string;
   address: string;
+  latitude: number | null;
+  longitude: number | null;
   rent: number;
   deposit: number;
   area_sqft: number;
@@ -60,6 +62,8 @@ function toProperty(r: PropertyRow): Property {
     city: r.city,
     locality: r.locality,
     address: r.address,
+    ...(typeof r.latitude === 'number' ? { latitude: r.latitude } : {}),
+    ...(typeof r.longitude === 'number' ? { longitude: r.longitude } : {}),
     rent: r.rent,
     deposit: r.deposit,
     areaSqft: r.area_sqft,
@@ -87,6 +91,8 @@ function toPropertyRow(p: Partial<Property>): Partial<PropertyRow> {
     ...(p.city !== undefined ? { city: p.city } : {}),
     ...(p.locality !== undefined ? { locality: p.locality } : {}),
     ...(p.address !== undefined ? { address: p.address } : {}),
+    ...(p.latitude !== undefined ? { latitude: p.latitude ?? null } : {}),
+    ...(p.longitude !== undefined ? { longitude: p.longitude ?? null } : {}),
     ...(p.rent !== undefined ? { rent: p.rent } : {}),
     ...(p.deposit !== undefined ? { deposit: p.deposit } : {}),
     ...(p.areaSqft !== undefined ? { area_sqft: p.areaSqft } : {}),

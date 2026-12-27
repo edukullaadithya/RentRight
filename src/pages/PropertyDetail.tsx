@@ -1,5 +1,5 @@
 import { Link, useParams } from 'react-router-dom';
-import { Bath, BedDouble, Building2, CalendarDays, Check, ChevronLeft, MapPin, Ruler, Share2, Users, Wallet } from 'lucide-react';
+import { Bath, BedDouble, Building2, CalendarDays, Check, ChevronLeft, MapPin, Navigation, Ruler, Share2, Users, Wallet } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
 import { useToast } from '../context/ToastContext';
 import { Gallery } from '../components/Gallery';
@@ -7,9 +7,11 @@ import { FavouriteButton } from '../components/FavouriteButton';
 import { VisitRequestForm } from '../components/VisitRequestForm';
 import { InquiryForm } from '../components/InquiryForm';
 import { PropertyCard } from '../components/PropertyCard';
+import { PropertyMap } from '../components/PropertyMap';
 import { EmptyState, ListingBadge } from '../components/ui/Misc';
 import { ButtonLink } from '../components/ui/Button';
 import { availabilityLabel, formatDate, rupees, typeLabel } from '../lib/format';
+import { directionsUrl, haversineKm } from '../lib/geo';
 import { useAuth } from '../context/AuthContext';
 
 export default function PropertyDetail() {
@@ -26,7 +28,20 @@ export default function PropertyDetail() {
       </div>
     );
 
-  const similar = properties.filter((x) => x.id !== p.id && x.status === 'available' && x.city === p.city && (x.type === p.type || Math.abs(x.rent - p.rent) < 8000)).slice(0, 3);
+  const hasCoords = typeof p.latitude === 'number' && typeof p.longitude === 'number';
+  const nearbyWithCoords = hasCoords
+    ? properties
+        .filter((x) => x.id !== p.id && x.status === 'available' && typeof x.latitude === 'number' && typeof x.longitude === 'number')
+        .map((x) => ({ property: x, km: haversineKm({ lat: p.latitude!, lng: p.longitude! }, { lat: x.latitude!, lng: x.longitude! }) }))
+        .filter((x) => x.km <= 15)
+        .sort((a, b) => a.km - b.km)
+        .slice(0, 3)
+    : [];
+
+  const similar = nearbyWithCoords.length
+    ? nearbyWithCoords.map((x) => x.property)
+    : properties.filter((x) => x.id !== p.id && x.status === 'available' && x.city === p.city && (x.type === p.type || Math.abs(x.rent - p.rent) < 8000)).slice(0, 3);
+  const distanceById = new Map(nearbyWithCoords.map((x) => [x.property.id, x.km]));
   const perBed = p.type === 'Hostel';
 
   const facts = [
@@ -88,6 +103,30 @@ export default function PropertyDetail() {
             </ul>
           </section>
 
+          <section className="mt-12">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="font-display text-2xl">Location & neighbourhood</h2>
+                <p className="mt-1 text-sm text-stone">{p.address}</p>
+              </div>
+              <a
+                href={directionsUrl(p.latitude, p.longitude, p.address)}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex h-10 items-center gap-2 rounded-full border border-mist bg-white px-4 text-sm font-medium text-forest transition-colors hover:border-forest hover:bg-forest-soft"
+              >
+                <Navigation className="size-4" />Get Directions
+              </a>
+            </div>
+            {hasCoords ? (
+              <PropertyMap properties={[p, ...similar]} activeId={p.id} focusCity={p.city} heightClass="h-[340px]" />
+            ) : (
+              <div className="rounded-2xl border border-dashed border-mist bg-white/70 p-6 text-sm text-stone">
+                Exact map coordinates have not been pinned for this listing yet. Use <strong>Get Directions</strong> above to view {p.address} on the map.
+              </div>
+            )}
+          </section>
+
           {!isAdmin && (
             <section className="mt-12 rounded-2xl border border-mist bg-white p-6">
               <h2 className="font-display text-2xl">Ask a question</h2>
@@ -117,8 +156,22 @@ export default function PropertyDetail() {
 
       {similar.length > 0 && (
         <section className="mt-20">
-          <h2 className="font-display text-3xl">Similar homes in {p.city}</h2>
-          <div className="mt-7 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">{similar.map((s) => <PropertyCard key={s.id} property={s} />)}</div>
+          <h2 className="font-display text-3xl">
+            {nearbyWithCoords.length ? 'Nearby homes' : `Similar homes in ${p.city}`}
+          </h2>
+          <div className="mt-7 grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+            {similar.map((s) => {
+              const km = distanceById.get(s.id);
+              return (
+                <div key={s.id} className="flex flex-col gap-1.5">
+                  <PropertyCard property={s} />
+                  {km !== undefined && (
+                    <p className="text-[13px] font-medium text-forest">{km.toFixed(1)} km away</p>
+                  )}
+                </div>
+              );
+            })}
+          </div>
         </section>
       )}
     </div>

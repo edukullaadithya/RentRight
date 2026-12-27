@@ -197,6 +197,16 @@ function validatePropertyInput(body: Record<string, unknown>, partial = false): 
     if (typeof body.ownerName !== 'string' || !body.ownerName.trim())
       return 'Owner name is required.';
   }
+  if ('latitude' in body && body.latitude !== null && body.latitude !== undefined) {
+    if (typeof body.latitude !== 'number' || !Number.isFinite(body.latitude) || body.latitude < -90 || body.latitude > 90) {
+      return 'Latitude must be between -90 and 90.';
+    }
+  }
+  if ('longitude' in body && body.longitude !== null && body.longitude !== undefined) {
+    if (typeof body.longitude !== 'number' || !Number.isFinite(body.longitude) || body.longitude < -180 || body.longitude > 180) {
+      return 'Longitude must be between -180 and 180.';
+    }
+  }
   if ('status' in body && !LISTING_STATUSES.includes(body.status as ListingStatus)) {
     return `Invalid status. Allowed: ${LISTING_STATUSES.join(', ')}.`;
   }
@@ -467,6 +477,8 @@ export function apiPlugin(): Plugin {
             city: String(body.city).trim(),
             locality: String(body.locality).trim(),
             address: String(body.address ?? '').trim() || `${String(body.locality).trim()}, ${String(body.city).trim()}`,
+            ...(typeof body.latitude === 'number' && Number.isFinite(body.latitude) ? { latitude: body.latitude } : {}),
+            ...(typeof body.longitude === 'number' && Number.isFinite(body.longitude) ? { longitude: body.longitude } : {}),
             rent: Number(body.rent),
             deposit: Number(body.deposit ?? 0),
             areaSqft: Number(body.areaSqft),
@@ -525,6 +537,8 @@ export function apiPlugin(): Plugin {
             ...(typeof body.city === 'string' ? { city: body.city.trim() } : {}),
             ...(typeof body.locality === 'string' ? { locality: body.locality.trim() } : {}),
             ...(typeof body.address === 'string' ? { address: body.address.trim() } : {}),
+            ...(typeof body.latitude === 'number' && Number.isFinite(body.latitude) ? { latitude: body.latitude } : {}),
+            ...(typeof body.longitude === 'number' && Number.isFinite(body.longitude) ? { longitude: body.longitude } : {}),
             ...(typeof body.rent === 'number' ? { rent: body.rent } : {}),
             ...(typeof body.deposit === 'number' ? { deposit: body.deposit } : {}),
             ...(typeof body.areaSqft === 'number' ? { areaSqft: body.areaSqft } : {}),

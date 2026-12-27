@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Check, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
+import { Check, List, MapPin, Pencil, Plus, Search, Trash2, X } from 'lucide-react';
 import { useStore } from '../../context/StoreContext';
 import { useToast } from '../../context/ToastContext';
 import type { ListingStatus, Property } from '../../types';
@@ -9,6 +9,7 @@ import { Button, ButtonLink } from '../../components/ui/Button';
 import { Input, Select } from '../../components/ui/Field';
 import { EmptyState, PageTitle, Photo } from '../../components/ui/Misc';
 import { ConfirmDialog } from '../../components/ui/Modal';
+import { PropertyMap } from '../../components/PropertyMap';
 import { cn, formatDate, rupees, typeLabel } from '../../lib/format';
 
 const STATUS_OPTIONS: [ListingStatus, string][] = [['available', 'Available'], ['occupied', 'Let out'], ['hidden', 'Hidden']];
@@ -58,6 +59,7 @@ export default function Listings() {
   const [q, setQ] = useState('');
   const [status, setStatus] = useState('');
   const [type, setType] = useState('');
+  const [view, setView] = useState<'list' | 'map'>('list');
   const [deleting, setDeleting] = useState<Property | null>(null);
 
   const rows = useMemo(() => {
@@ -72,7 +74,27 @@ export default function Listings() {
   return (
     <div className="max-w-6xl">
       <PageTitle title="Listings" sub={`${properties.length} properties on RentRight. Click a rent to change it.`}
-        actions={<ButtonLink to="/admin/listings/new"><Plus className="size-4" />Add listing</ButtonLink>} />
+        actions={
+          <div className="flex items-center gap-2">
+            <div className="inline-flex rounded-full border border-mist bg-white p-1" role="group" aria-label="View mode">
+              <button
+                type="button"
+                onClick={() => setView('list')}
+                className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors', view === 'list' ? 'bg-forest text-paper' : 'text-stone hover:text-ink')}
+              >
+                <List className="size-3.5" />List
+              </button>
+              <button
+                type="button"
+                onClick={() => setView('map')}
+                className={cn('inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors', view === 'map' ? 'bg-forest text-paper' : 'text-stone hover:text-ink')}
+              >
+                <MapPin className="size-3.5" />Map
+              </button>
+            </div>
+            <ButtonLink to="/admin/listings/new"><Plus className="size-4" />Add listing</ButtonLink>
+          </div>
+        } />
 
       <div className="mb-5 flex flex-col gap-2 sm:flex-row">
         <div className="relative flex-1">
@@ -91,6 +113,13 @@ export default function Listings() {
 
       {rows.length === 0 ? (
         <EmptyState icon={<Search className="size-5" />} title="No listings found" body="Try a different search, or clear the status and type filters." action={<Button variant="secondary" onClick={() => { setQ(''); setStatus(''); setType(''); }}>Clear filters</Button>} />
+      ) : view === 'map' ? (
+        <div className="flex flex-col gap-3">
+          <PropertyMap properties={rows} adminLinks heightClass="h-[520px]" />
+          <p className="text-[13px] text-stone">
+            Showing {rows.filter((p) => typeof p.latitude === 'number' && typeof p.longitude === 'number').length} of {rows.length} filtered listings with map pins. Click any price pin to preview or edit.
+          </p>
+        </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-mist bg-white">
           <table className="w-full text-sm">

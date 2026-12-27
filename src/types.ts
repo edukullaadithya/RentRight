@@ -36,6 +36,8 @@ export interface Property {
   city: string;
   locality: string;
   address: string;
+  latitude?: number;
+  longitude?: number;
   rent: number;
   deposit: number;
   areaSqft: number;

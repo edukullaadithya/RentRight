@@ -8,6 +8,7 @@ import { AMENITIES, FURNISHINGS, PROPERTY_TYPES, TENANT_PREFERENCES, type Amenit
 import { Button } from '../../components/ui/Button';
 import { Field, Input, Select, Textarea } from '../../components/ui/Field';
 import { EmptyState, Photo } from '../../components/ui/Misc';
+import { LocationPicker } from '../../components/LocationPicker';
 import { resizeImage } from '../../lib/image';
 import { cn, todayISO, typeLabel } from '../../lib/format';
 import { aiDescribe, useAiEnabled } from '../../lib/ai';
@@ -162,10 +163,25 @@ export default function ListingEditor() {
         <Field label="Preferred tenants">{(i) => <Select id={i} value={form.tenantPreference} onChange={(e) => set('tenantPreference', e.target.value as PropertyInput['tenantPreference'])}>{TENANT_PREFERENCES.map((t) => <option key={t}>{t}</option>)}</Select>}</Field>
       </Section>
 
-      <Section title="Location">
+      <Section title="Location" note="Search an address or drag the pin to store exact map coordinates.">
         <Field label="City" {...err('city')}>{(i) => <><Input id={i} {...inv('city')} list="city-list" value={form.city} onChange={(e) => set('city', e.target.value)} /><datalist id="city-list">{cities.map((c) => <option key={c} value={c} />)}</datalist></>}</Field>
         <Field label="Locality" {...err('locality')}>{(i) => <Input id={i} {...inv('locality')} value={form.locality} onChange={(e) => set('locality', e.target.value)} placeholder="Koramangala" />}</Field>
         <Field label="Address shown to renters" hint="Leave blank to show only locality and city" className="sm:col-span-2">{(i) => <Input id={i} value={form.address} onChange={(e) => set('address', e.target.value)} />}</Field>
+        <LocationPicker
+          city={form.city}
+          address={form.address}
+          latitude={form.latitude}
+          longitude={form.longitude}
+          onChange={(patch) => {
+            setForm((f) => ({
+              ...f,
+              latitude: patch.latitude,
+              longitude: patch.longitude,
+              ...(patch.address !== undefined ? { address: patch.address } : {}),
+              ...(patch.locality && !f.locality ? { locality: patch.locality } : {}),
+            }));
+          }}
+        />
       </Section>
 
       <Section title="Rent and availability">

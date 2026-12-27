@@ -8,6 +8,8 @@ create table if not exists public.properties (
   city text not null,
   locality text not null,
   address text not null,
+  latitude double precision,
+  longitude double precision,
   rent integer not null check (rent >= 1000),
   deposit integer not null default 0 check (deposit >= 0),
   area_sqft integer not null check (area_sqft >= 50),
@@ -53,6 +55,7 @@ create table if not exists public.inquiries (
 );
 
 create index if not exists idx_properties_city_status on public.properties (city, status);
+create index if not exists idx_properties_lat_lng on public.properties (latitude, longitude);
 create index if not exists idx_visits_property_id on public.visits (property_id);
 create index if not exists idx_visits_user_id on public.visits (user_id);
 create index if not exists idx_inquiries_property_id on public.inquiries (property_id);
