@@ -6,7 +6,7 @@ import { Button } from './ui/Button';
 import { DEFAULT_CITIES, type PropertyType } from '../types';
 
 const TYPES: [string, string][] = [
-  ['', 'home'],
+  ['', 'select flat'],
   ['1BHK', '1BHK flat'],
   ['2BHK', '2BHK flat'],
   ['3BHK', '3BHK flat'],
@@ -32,9 +32,9 @@ export function SentenceSearch() {
   const { properties } = useStore();
   const navigate = useNavigate();
   const cities = useMemo(() => [...new Set([...DEFAULT_CITIES, ...properties.map((p) => p.city)])].sort(), [properties]);
-  const [type, setType] = useState('2BHK');
-  const [city, setCity] = useState('Bengaluru');
-  const [max, setMax] = useState(45000);
+  const [type, setType] = useState('');
+  const [city, setCity] = useState('');
+  const [max, setMax] = useState<number | null>(null);
 
   const filters = { ...EMPTY_FILTERS, city, types: type ? [type as PropertyType] : [], max };
   const matches = applyFilters(properties, filters).length;
@@ -54,14 +54,20 @@ export function SentenceSearch() {
         </span>
         <span className="phrase" style={{ animationDelay: '280ms' }}> in </span>
         <span className="phrase" style={{ animationDelay: '360ms' }}>
-          <Slot label="City" display={city || 'any city'} value={city} onChange={(e) => setCity(e.target.value)}>
-            <option value="">any city</option>
+          <Slot label="City" display={city || 'select city'} value={city} onChange={(e) => setCity(e.target.value)}>
+            <option value="">select city</option>
             {cities.map((c) => <option key={c}>{c}</option>)}
           </Slot>
         </span>
         <span className="phrase" style={{ animationDelay: '500ms' }}> under </span>
         <span className="phrase" style={{ animationDelay: '580ms' }}>
-          <Slot label="Maximum monthly rent" display={`₹${max.toLocaleString('en-IN')}`} value={max} onChange={(e) => setMax(Number(e.target.value))}>
+          <Slot
+            label="Maximum monthly rent"
+            display={max ? `₹${max.toLocaleString('en-IN')}` : 'select rent'}
+            value={max ?? ''}
+            onChange={(e) => setMax(e.target.value ? Number(e.target.value) : null)}
+          >
+            <option value="">select rent</option>
             {BUDGETS.map((b) => <option key={b} value={b}>₹{b.toLocaleString('en-IN')}</option>)}
           </Slot>
         </span>
