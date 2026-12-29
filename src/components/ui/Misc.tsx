@@ -25,9 +25,9 @@ export function Logo({ light, className }: { light?: boolean; className?: string
       )}
     >
       <img
-        src="/logo.png"
+        src="/logo.png?v=3"
         alt="RentRight"
-        className={cn('w-auto object-contain', light ? 'h-9' : 'h-11')}
+        className={cn('w-auto object-contain', light ? 'h-9' : 'h-12')}
       />
     </span>
   );
