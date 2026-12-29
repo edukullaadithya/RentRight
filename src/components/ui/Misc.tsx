@@ -17,11 +17,8 @@ export function Photo({ className, alt, ...rest }: ImgHTMLAttributes<HTMLImageEl
 
 export function Logo({ light, className }: { light?: boolean; className?: string }) {
   return (
-    <span className={cn('inline-flex items-center gap-2', className)}>
-      <svg viewBox="0 0 32 32" className="size-7" aria-hidden>
-        <rect width="32" height="32" rx="8" fill={light ? '#f4f6f1' : '#1d3229'} />
-        <path d="M8 24V13l8-6 8 6v11h-6v-6h-4v6z" fill="#a5804a" />
-      </svg>
+    <span className={cn('inline-flex items-center gap-2.5', className)}>
+      <img src="/logo.png" alt="" className="size-8 rounded-lg object-cover shadow-xs" />
       <span className={cn('font-display text-[22px] font-medium leading-none', light ? 'text-paper' : 'text-ink')}>RentRight</span>
     </span>
   );
