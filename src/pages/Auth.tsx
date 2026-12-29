@@ -13,6 +13,12 @@ function Shell({ title, sub, children }: { title: string; sub: React.ReactNode; 
   return (
     <div className="mx-auto grid max-w-6xl gap-12 px-5 pt-12 sm:px-8 md:grid-cols-[1fr_1fr] md:pt-20">
       <div className="max-w-md">
+        <Link to="/" aria-label="RentRight home" className="auth-emblem mb-8 inline-flex">
+          <span className="auth-emblem-halo" aria-hidden />
+          <span className="auth-emblem-disc">
+            <img src="/logo.png?v=3" alt="RentRight" className="h-[88px] w-auto object-contain sm:h-[104px]" />
+          </span>
+        </Link>
         <h1 className="font-display text-4xl leading-tight sm:text-5xl">{title}</h1>
         <p className="mt-3 text-[15px] text-stone">{sub}</p>
         <div className="mt-8">{children}</div>

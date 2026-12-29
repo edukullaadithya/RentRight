@@ -112,3 +112,52 @@
   margin: 0;
   min-width: 220px;
 }
+
+/* Login / signup brand emblem: logo on a paper disc with a soft forest-and-brass halo. */
+.auth-emblem {
+  position: relative;
+  isolation: isolate;
+  animation: emblem-in 0.8s var(--ease-out-soft) both;
+}
+.auth-emblem-disc {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px 26px;
+  border-radius: 28px;
+  background:
+    radial-gradient(120% 90% at 50% 0%, #ffffff 0%, var(--color-paper) 60%, var(--color-paper-2) 100%);
+  border: 1px solid color-mix(in oklab, var(--color-brass) 28%, transparent);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(23, 32, 28, 0.06),
+    0 14px 34px -14px color-mix(in oklab, var(--color-forest) 45%, transparent);
+  transition: transform 0.4s var(--ease-out-soft), box-shadow 0.4s var(--ease-out-soft);
+}
+.auth-emblem-halo {
+  position: absolute;
+  inset: -22px -30px;
+  z-index: -1;
+  border-radius: 999px;
+  background:
+    radial-gradient(closest-side, color-mix(in oklab, var(--color-forest-soft) 95%, transparent), transparent),
+    radial-gradient(60% 50% at 70% 70%, color-mix(in oklab, var(--color-brass-soft) 90%, transparent), transparent);
+  filter: blur(6px);
+  animation: emblem-glow 6s ease-in-out infinite;
+}
+.auth-emblem:hover .auth-emblem-disc {
+  transform: translateY(-2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 2px rgba(23, 32, 28, 0.06),
+    0 20px 40px -14px color-mix(in oklab, var(--color-forest) 55%, transparent);
+}
+@keyframes emblem-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.96); filter: blur(3px); }
+  to { opacity: 1; transform: none; filter: none; }
+}
+@keyframes emblem-glow {
+  0%, 100% { opacity: 0.75; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.06); }
+}
