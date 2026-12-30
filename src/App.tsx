@@ -9,7 +9,7 @@ import { RequireAuth } from './components/RequireAuth';
 import Home from './pages/Home';
 import Search from './pages/Search';
 import PropertyDetail from './pages/PropertyDetail';
-import { ForgotPassword, Login, ResetPassword, Signup } from './pages/Auth';
+import { AuthCallback, ForgotPassword, Login, ResetPassword, Signup } from './pages/Auth';
 import Account from './pages/Account';
 import NotFound from './pages/NotFound';
 
@@ -38,6 +38,7 @@ export default function App() {
                   <Route path="property/:id" element={<PropertyDetail />} />
                   <Route path="login" element={<Login />} />
                   <Route path="signup" element={<Signup />} />
+                  <Route path="auth/callback" element={<AuthCallback />} />
                   <Route path="forgot-password" element={<ForgotPassword />} />
                   <Route path="reset-password" element={<ResetPassword />} />
                   <Route path="account" element={<RequireAuth role="user"><Account /></RequireAuth>} />

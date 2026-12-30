@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { Role, User } from '../types';
-import { supabase } from '../lib/supabase';
+import { authRedirect, supabase, supabaseAnonKey, supabaseUrl } from '../lib/supabase';
 import { api } from '../lib/api';
 import type { User as SupabaseUser } from '@supabase/supabase-js';
 
@@ -39,6 +39,11 @@ interface AuthApi {
   sendPasswordReset: (email: string) => Promise<ActionResult>;
   setNewPassword: (password: string) => Promise<ActionResult>;
   signup: (input: { name: string; email: string; phone: string; password: string; role: Role }) => Promise<SignupResult>;
+  /** True once Supabase reports that the Google provider is enabled. */
+  googleEnabled: boolean;
+  signInWithGoogle: (role: Role, intent: 'login' | 'signup', from?: string) => Promise<ActionResult>;
+  /** Called by /auth/callback to finish an email-link or Google sign-in. */
+  completeAuthRedirect: (role?: Role) => Promise<Result>;
   logout: () => Promise<ActionResult>;
   updateProfile: (patch: Partial<Pick<User, 'name' | 'phone' | 'email'>>) => Promise<Result>;
   changePassword: (current: string, next: string) => Promise<Result>;
@@ -78,6 +83,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [isLocalSession, setIsLocalSession] = useState(false);
   const [loading, setLoading] = useState(true);
+  const [googleEnabled, setGoogleEnabled] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    fetch(`${supabaseUrl}/auth/v1/settings`, { headers: { apikey: supabaseAnonKey } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((s) => { if (active) setGoogleEnabled(!!s?.external?.google); })
+      .catch(() => { /* hide the Google button */ });
+    return () => { active = false; };
+  }, []);
 
   useEffect(() => {
     try { sessionStorage.removeItem('rentright:admin_mode'); } catch { /* ignore */ }
@@ -193,7 +208,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password,
       options: {
         data: { name: cleanName, phone: cleanPhone, role, favourites: [] },
-        emailRedirectTo: `${window.location.origin}/login?role=${role}`,
+        emailRedirectTo: authRedirect(`/auth/callback?role=${role}`),
       },
     });
 
@@ -237,13 +252,77 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const resendConfirmation = useCallback(async (email: string): Promise<ActionResult> => {
-    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: `${window.location.origin}/login` } });
+    const { error } = await supabase.auth.resend({ type: 'signup', email: email.trim().toLowerCase(), options: { emailRedirectTo: authRedirect('/auth/callback') } });
     return error ? { ok: false, error: error.message } : { ok: true };
   }, []);
 
   const sendPasswordReset = useCallback(async (email: string): Promise<ActionResult> => {
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: `${window.location.origin}/reset-password` });
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(), { redirectTo: authRedirect('/reset-password') });
     return error ? { ok: false, error: error.message } : { ok: true };
+  }, []);
+
+  const signInWithGoogle = useCallback(async (role: Role, intent: 'login' | 'signup', from?: string): Promise<ActionResult> => {
+    const params = new URLSearchParams({ role, intent, provider: 'google' });
+    if (from) params.set('from', from);
+    // OAuth runs in this same browser tab, so returning to the current origin is always reachable.
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: `${window.location.origin}/auth/callback?${params}`,
+        queryParams: { prompt: 'select_account' },
+      },
+    });
+    if (error) {
+      return {
+        ok: false,
+        error: /not enabled|unsupported provider/i.test(error.message)
+          ? 'Google sign-in isn’t switched on yet. Use email and password for now.'
+          : error.message,
+      };
+    }
+    return { ok: true };
+  }, []);
+
+  const completeAuthRedirect = useCallback(async (role?: Role): Promise<Result> => {
+    // supabase-js reads the tokens from the URL on load; wait briefly for that to finish.
+    let session = (await supabase.auth.getSession()).data.session;
+    for (let i = 0; !session && i < 20; i++) {
+      await new Promise((r) => setTimeout(r, 150));
+      session = (await supabase.auth.getSession()).data.session;
+    }
+    if (!session?.user) return { ok: false, code: 'other', error: 'We couldn’t sign you in from that link. It may have expired or already been used.' };
+
+    let authUser = session.user;
+    const meta = authUser.user_metadata ?? {};
+    // First Google sign-in: record the account type and the fields our profile expects.
+    const patch: Record<string, unknown> = {};
+    if (role && meta.role !== 'admin' && meta.role !== 'user') patch.role = role;
+    if (typeof meta.name !== 'string' && typeof meta.full_name === 'string') patch.name = meta.full_name;
+    if (!Array.isArray(meta.favourites)) patch.favourites = [];
+    if (Object.keys(patch).length) {
+      const { data, error } = await supabase.auth.updateUser({ data: patch });
+      if (!error && data.user) authUser = data.user;
+    }
+
+    const signedIn = toUser(authUser);
+    if (signedIn.status === 'suspended') {
+      await supabase.auth.signOut();
+      return { ok: false, code: 'other', error: 'This account is suspended. Contact support@rentright.in to restore it.' };
+    }
+
+    writeLocalSession(null);
+    setIsLocalSession(false);
+    setUser(signedIn);
+    void api.users.create({
+      id: signedIn.id,
+      name: signedIn.name,
+      email: signedIn.email,
+      phone: signedIn.phone,
+      role: signedIn.role,
+      status: signedIn.status,
+      favourites: signedIn.favourites,
+    }).catch(() => { /* optional sync */ });
+    return { ok: true, user: signedIn };
   }, []);
 
   const setNewPassword = useCallback(async (password: string): Promise<ActionResult> => {
@@ -327,12 +406,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     sendPasswordReset,
     setNewPassword,
     signup,
+    googleEnabled,
+    signInWithGoogle,
+    completeAuthRedirect,
     logout,
     updateProfile,
     changePassword,
     toggleFavourite,
     isFavourite,
-  }), [user, loading, login, resendConfirmation, sendPasswordReset, setNewPassword, signup, logout, updateProfile, changePassword, toggleFavourite, isFavourite]);
+  }), [user, loading, login, resendConfirmation, sendPasswordReset, setNewPassword, signup, googleEnabled, signInWithGoogle, completeAuthRedirect, logout, updateProfile, changePassword, toggleFavourite, isFavourite]);
 
   return <AuthCtx.Provider value={apiValue}>{children}</AuthCtx.Provider>;
 }

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { Building2, UserRound } from 'lucide-react';
 import { useAuth, type LoginErrorCode } from '../context/AuthContext';
@@ -88,6 +88,118 @@ function AccountTypePicker({
   );
 }
 
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 48 48" className="size-5" aria-hidden>
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z" />
+      <path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z" />
+    </svg>
+  );
+}
+
+/** "Continue with Google", shown only when the Google provider is enabled in Supabase. */
+function GoogleButton({ role, intent, from }: { role: Role; intent: 'login' | 'signup'; from?: string }) {
+  const { googleEnabled, signInWithGoogle } = useAuth();
+  const { notify } = useToast();
+  const [busy, setBusy] = useState(false);
+  if (!googleEnabled) return null;
+
+  const go = async () => {
+    setBusy(true);
+    const r = await signInWithGoogle(role, intent, from);
+    if (!r.ok) { setBusy(false); notify(r.error, 'error'); }
+    // On success the browser leaves for Google, so keep the button disabled.
+  };
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={go}
+        disabled={busy}
+        className="flex h-12 w-full items-center justify-center gap-3 rounded-xl border border-mist bg-white text-[15px] font-medium text-ink transition-colors hover:border-forest/40 disabled:opacity-60"
+      >
+        <GoogleIcon />
+        {busy ? 'Opening Google…' : `Continue with Google as ${role === 'admin' ? 'Admin' : 'Renter'}`}
+      </button>
+      <div className="flex items-center gap-3 text-xs text-stone" aria-hidden>
+        <span className="h-px flex-1 bg-mist" />or use email<span className="h-px flex-1 bg-mist" />
+      </div>
+    </>
+  );
+}
+
+/** Read the error Supabase appends to a redirect (in the hash or the query string). */
+function readAuthError(): { code: string; message: string } | null {
+  const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+  const query = new URLSearchParams(window.location.search);
+  const code = hash.get('error_code') || query.get('error_code') || hash.get('error') || query.get('error');
+  if (!code) return null;
+  const desc = (hash.get('error_description') || query.get('error_description') || '').replace(/\+/g, ' ');
+  return { code, message: desc };
+}
+
+function friendlyAuthError(code: string, message: string): string {
+  if (/otp_expired|expired/i.test(code + message)) return 'This confirmation link has expired or was already used. Log in. If your email still isn’t confirmed, we’ll offer to send a fresh link.';
+  if (/access_denied/i.test(code)) return 'Sign-in was cancelled or the link is no longer valid.';
+  if (/provider.*not enabled|unsupported/i.test(message)) return 'Google sign-in isn’t switched on yet. Use email and password for now.';
+  return message || 'Something went wrong while signing you in.';
+}
+
+/** Landing page for email confirmation links and Google sign-in. */
+export function AuthCallback() {
+  const { completeAuthRedirect } = useAuth();
+  const { notify } = useToast();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const requestedRole: Role | undefined = searchParams.get('role') === 'admin' ? 'admin' : searchParams.get('role') === 'user' ? 'user' : undefined;
+  const from = searchParams.get('from') ?? undefined;
+  const viaGoogle = searchParams.get('provider') === 'google';
+  const [error, setError] = useState('');
+  const ran = useRef(false);
+
+  useEffect(() => {
+    if (ran.current) return;
+    ran.current = true;
+    const urlError = readAuthError();
+    if (urlError) { setError(friendlyAuthError(urlError.code, urlError.message)); return; }
+
+    void completeAuthRedirect(requestedRole).then((res) => {
+      if (!res.ok) return setError(res.error);
+      const first = res.user.name.split(' ')[0];
+      if (requestedRole && res.user.role !== requestedRole) {
+        notify(res.user.role === 'admin'
+          ? 'This account is registered as an Admin, so we opened the admin dashboard.'
+          : 'This account is registered as a Renter, so we opened the renter area.', 'error');
+      } else {
+        notify(viaGoogle ? `Signed in with Google. Welcome, ${first}` : `Email confirmed. Welcome, ${first}`);
+      }
+      const dest = res.user.role === 'admin'
+        ? (from?.startsWith('/admin') ? from : '/admin')
+        : (from && !from.startsWith('/admin') ? from : '/search');
+      navigate(dest, { replace: true });
+    });
+  }, [completeAuthRedirect, from, navigate, notify, requestedRole, viaGoogle]);
+
+  if (error)
+    return (
+      <Shell title="We couldn’t sign you in" sub={error}>
+        <div className="flex flex-wrap gap-3">
+          <Link to={`/login${requestedRole ? `?role=${requestedRole}` : ''}`} className="font-medium text-forest underline underline-offset-4">Go to log in</Link>
+          <Link to={`/signup${requestedRole ? `?role=${requestedRole}` : ''}`} className="text-stone underline underline-offset-4 hover:text-ink">Create an account</Link>
+        </div>
+      </Shell>
+    );
+
+  return (
+    <Shell title="Signing you in…" sub="Hold on a moment while we finish setting up your account.">
+      <div className="size-6 animate-spin rounded-full border-2 border-forest border-t-transparent" role="status" aria-label="Signing in" />
+    </Shell>
+  );
+}
+
 export function Login() {
   const { login, resendConfirmation } = useAuth();
   const { notify } = useToast();
@@ -135,6 +247,7 @@ export function Login() {
     >
       <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
         <AccountTypePicker value={role} onChange={(r) => { setRole(r); clear(); }} mode="login" />
+        <GoogleButton role={role} intent="login" from={from} />
         <Field label="Email">{(id) => <Input id={id} type="email" autoComplete="email" required value={email} onChange={(e) => { setEmail(e.target.value); clear(); }} />}</Field>
         <Field label="Password" error={error}>{(id) => <Input id={id} type="password" autoComplete="current-password" required aria-invalid={!!error} value={password} onChange={(e) => { setPassword(e.target.value); clear(); }} />}</Field>
         {code === 'unconfirmed' && (
@@ -245,7 +358,7 @@ export function Signup() {
     setBusy(false);
     if (!res.ok) return setErrors({ email: res.error });
     if (res.requiresEmailConfirmation) {
-      notify(`${role === 'admin' ? 'Admin' : 'Renter'} account created. Check your email to confirm, then log in.`);
+      notify(`${role === 'admin' ? 'Admin' : 'Renter'} account created. We emailed ${form.email.trim()} a confirmation link. Open it to finish signing in (check spam too).`);
       navigate(`/login?role=${role}`, { replace: true });
       return;
     }
@@ -267,6 +380,7 @@ export function Signup() {
     >
       <form onSubmit={submit} className="flex flex-col gap-5" noValidate>
         <AccountTypePicker value={role} onChange={setRole} mode="signup" />
+        <GoogleButton role={role} intent="signup" from={from} />
         <Field label="Full name" error={errors.name}>{(id) => <Input id={id} autoComplete="name" aria-invalid={!!errors.name} value={form.name} onChange={set('name')} />}</Field>
         <Field label="Email" error={errors.email}>{(id) => <Input id={id} type="email" autoComplete="email" aria-invalid={!!errors.email} value={form.email} onChange={set('email')} />}</Field>
         <Field
