@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { Building2, UserRound } from 'lucide-react';
+import { Building2, Home, UserRound } from 'lucide-react';
 import { useAuth, type LoginErrorCode } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import type { Role } from '../types';
-import { Button } from '../components/ui/Button';
+import { Button, ButtonLink } from '../components/ui/Button';
 import { Field, Input } from '../components/ui/Field';
 import { Photo } from '../components/ui/Misc';
 import { cn } from '../lib/format';
@@ -143,7 +143,12 @@ export function Login() {
         <Button type="submit" size="lg" disabled={busy}>
           {busy ? 'Logging in…' : role === 'admin' ? 'Log in as Admin' : 'Log in as Renter'}
         </Button>
-        <Link to="/forgot-password" state={{ email }} className={code === 'invalid' ? 'text-sm font-medium text-forest underline underline-offset-4' : 'text-sm text-stone underline underline-offset-4 hover:text-ink'}>Forgot your password?</Link>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Link to="/forgot-password" state={{ email }} className={code === 'invalid' ? 'text-sm font-medium text-forest underline underline-offset-4' : 'text-sm text-stone underline underline-offset-4 hover:text-ink'}>Forgot your password?</Link>
+          <ButtonLink to="/" variant="secondary" size="sm">
+            <Home className="size-4" />Home
+          </ButtonLink>
+        </div>
       </form>
     </Shell>
   );
