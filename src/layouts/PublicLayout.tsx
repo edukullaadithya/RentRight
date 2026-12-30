@@ -135,7 +135,10 @@ export function PublicLayout() {
           <FooterCol title="Accounts" items={[['Log in', '/login'], ['Create renter account', '/signup?role=user'], ['Create admin account', '/signup?role=admin']]} />
         </div>
         <div className="border-t border-white/10">
-          <p className="mx-auto max-w-7xl px-5 py-5 text-[13px] text-paper/50 sm:px-8">© {new Date().getFullYear()} RentRight Homes Pvt. Ltd. Demo application with sample data.</p>
+          <p className="mx-auto max-w-7xl px-5 py-5 text-[13px] text-paper/50 sm:px-8">© {new Date().getFullYear()} RentRight Homes Pvt. Ltd. Demo application with sample data.
+            <span className="mx-2">·</span><Link to="/privacy" className="hover:text-paper">Privacy policy</Link>
+            <span className="mx-2">·</span><Link to="/terms" className="hover:text-paper">Terms of service</Link>
+          </p>
         </div>
       </footer>
     </div>

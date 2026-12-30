@@ -11,6 +11,7 @@ import Search from './pages/Search';
 import PropertyDetail from './pages/PropertyDetail';
 import { AuthCallback, ForgotPassword, Login, ResetPassword, Signup } from './pages/Auth';
 import Account from './pages/Account';
+import { Privacy, Terms } from './pages/Legal';
 import NotFound from './pages/NotFound';
 
 // The admin area is split out so renters never download it.
@@ -38,6 +39,8 @@ export default function App() {
                   <Route path="property/:id" element={<PropertyDetail />} />
                   <Route path="login" element={<Login />} />
                   <Route path="signup" element={<Signup />} />
+                  <Route path="privacy" element={<Privacy />} />
+                  <Route path="terms" element={<Terms />} />
                   <Route path="auth/callback" element={<AuthCallback />} />
                   <Route path="forgot-password" element={<ForgotPassword />} />
                   <Route path="reset-password" element={<ResetPassword />} />
