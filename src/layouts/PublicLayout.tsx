@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { Building2, ChevronDown, Heart, LayoutDashboard, LogOut, Menu, UserRound, X } from 'lucide-react';
+import { Building2, ChevronDown, Heart, Home, LayoutDashboard, LogOut, Menu, UserRound, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 import { Logo } from '../components/ui/Misc';
@@ -96,9 +96,16 @@ export function PublicLayout() {
           <Link to="/" aria-label="RentRight home"><Logo /></Link>
           <nav className="hidden items-center gap-1 md:flex" aria-label="Main">{links}</nav>
           <div className="flex items-center gap-2">
+            {location.pathname === '/login' && (
+              <ButtonLink to="/" variant="secondary" size="sm">
+                <Home className="size-4" />Home
+              </ButtonLink>
+            )}
             {user ? <AccountMenu /> : (
               <>
-                <span className="hidden sm:block"><ButtonLink to="/login" variant="ghost" size="sm">Log in</ButtonLink></span>
+                {location.pathname !== '/login' && (
+                  <span className="hidden sm:block"><ButtonLink to="/login" variant="ghost" size="sm">Log in</ButtonLink></span>
+                )}
                 <ButtonLink to="/signup" size="sm"><span className="min-[380px]:hidden">Sign up</span><span className="hidden min-[380px]:inline">Create account</span></ButtonLink>
               </>
             )}
